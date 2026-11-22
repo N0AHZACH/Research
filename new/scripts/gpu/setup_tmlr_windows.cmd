@@ -4,9 +4,9 @@ pushd "%~dp0..\..\.." || exit /b 1
 set "PYTHONUTF8=1"
 set "VENV_PY=.venv-gpu\Scripts\python.exe"
 if not exist "%VENV_PY%" (
-    py -3.12 -m venv .venv-gpu || goto :failed
+    py -3.12 -m venv .venv-gpu 2>nul || py -3.13 -m venv .venv-gpu 2>nul || py -3.11 -m venv .venv-gpu 2>nul || python -m venv .venv-gpu || goto :failed
 )
-"%VENV_PY%" -c "import sys,struct; assert sys.version_info[:2]==(3,12) and struct.calcsize('P')==8, 'Expected 64-bit Python 3.12 in .venv-gpu'" || goto :failed
+"%VENV_PY%" -c "import sys,struct; assert sys.version_info[:2] in ((3,11),(3,12),(3,13)) and struct.calcsize('P')==8, 'Expected 64-bit Python 3.11-3.13 in .venv-gpu'" || goto :failed
 "%VENV_PY%" -m pip install --upgrade pip || goto :failed
 "%VENV_PY%" -m pip install torch==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124 || goto :failed
 "%VENV_PY%" -m pip install -r new\scripts\gpu\requirements-gpu.txt matplotlib || goto :failed
