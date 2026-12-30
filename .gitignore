@@ -7,5 +7,25 @@ __pycache__/
 # Ignore Hugging Face cache
 .cache/
 
-# Ignore large PyTorch checkpoints.
+# Ignore local environments, temp data, and caches.
+.venv-gpu/
+.pytest_cache/
+tmp/
+
+# Ignore large model weights, checkpoints, and duplicate tokenizers.
 *.pt
+*.safetensors
+tokenizer.json
+
+# Ignore raw Drive downloads and duplicate submission backups/archives.
+TMLR-T4-FP16-v1-*/
+output/pdf/submission-backup-*/
+output/pdf/revision/supplement.zip
+output/pdf/supplement.zip
+
+# Ignore TeX build artifacts and local confirmation logs.
+*.blg
+new/paper/**/*.log
+output/pdf/**/*.log
+logs/confirmation.log
+logs/confirmation.err
