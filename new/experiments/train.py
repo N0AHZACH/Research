@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import torch
@@ -54,6 +55,7 @@ def main():
     p.add_argument("--output-dir", default=None)
     p.add_argument("--run-id", default=None)
     p.add_argument("--max-steps", type=int, default=150)
+    p.add_argument("--resume-file", type=Path)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--batch-size", type=int, default=4)
     p.add_argument("--lr", type=float, default=2e-4)
@@ -66,6 +68,7 @@ def main():
     p.add_argument("--fixed-mask", type=json.loads, help="JSON keep bits for static-policy training")
     p.add_argument("--target-skip", type=float)
     p.add_argument("--data-revision")
+    p.add_argument("--cuda-dtype", choices=("bfloat16", "float16"), default="bfloat16")
     args = p.parse_args()
 
     variant = canonical_variant(args.variant)
@@ -74,7 +77,7 @@ def main():
     if not torch.cuda.is_available():
         print("WARNING: CUDA not available — running on CPU.")
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    dtype = torch.bfloat16 if device == "cuda" else torch.float32
+    dtype = getattr(torch, args.cuda_dtype) if device == "cuda" else torch.float32
     if device == "cuda":
         torch.cuda.reset_peak_memory_stats()
 
@@ -123,7 +126,8 @@ def main():
     out_dir = args.output_dir or os.path.join(REPO, "artifacts", "runs", run_id)
     os.makedirs(out_dir, exist_ok=True)
 
-    result = train(model, router, train_ds, eval_ds, cfg, collate)
+    result = train(model, router, train_ds, eval_ds, cfg, collate,
+                   resume_file=args.resume_file, model_id=args.model_id)
     cuda_memory = {}
     if device == "cuda":
         cuda_memory = {

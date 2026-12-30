@@ -84,8 +84,9 @@ def mask_for(order, k):
     return [int(i not in dropped) for i in range(len(order))]
 
 
-def fit(folder, name, model, frozen, seed, variant, extra=(), *, steps=500):
+def fit(folder, name, model, frozen, seed, variant, extra=(), *, steps=500, resume=False):
     path = folder / name
+    progress = folder / f"{name}.resume.pt"
     if not path.exists():
         with tempfile.TemporaryDirectory(dir=folder) as tmp:
             stage = Path(tmp) / "checkpoint"
@@ -112,6 +113,7 @@ def fit(folder, name, model, frozen, seed, variant, extra=(), *, steps=500):
                     str(stage),
                     "--run-id",
                     name,
+                    *(["--resume-file", str(progress)] if resume else []),
                     *extra,
                 ],
                 check=True,
@@ -129,6 +131,9 @@ def fit(folder, name, model, frozen, seed, variant, extra=(), *, steps=500):
     for f, digest in read(path / "hashes.json").items():
         if ev.file_sha256(path / f) != digest:
             raise ValueError(f"Checkpoint changed: {path / f}")
+    if resume:
+        progress.unlink(missing_ok=True)
+        progress.with_suffix(".previous.pt").unlink(missing_ok=True)
     return path
 
 
@@ -148,7 +153,7 @@ def arm(path, mask=None):
     return spec
 
 
-def measure(spec, model, frozen, split, shuffle=None, tasks=False, check=False):
+def measure(spec, model, frozen, split, shuffle=None, tasks=False, check=False, *, batch_size=4):
     import torch
 
     cfg = {
@@ -157,7 +162,7 @@ def measure(spec, model, frozen, split, shuffle=None, tasks=False, check=False):
         "dtype": "bfloat16",
         "attention_implementation": "sdpa",
         "merge_lora": False,
-        "batch_size": 4,
+        "batch_size": batch_size,
         "log_samples": True,
         "num_fewshot": 0,
         "max_length": 1024,
